@@ -130,6 +130,7 @@ body:not([data-view=squads]) .bug{display:none}
 .pc{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:12px;margin-bottom:10px}
 .pc.done{background:var(--tint)}
 .pt{display:flex;align-items:center;gap:10px}
+.capb{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:3px;border-radius:4px;background:#e9c45a;color:#2a2110;font:800 10px/1 Barlow,sans-serif;font-style:normal;vertical-align:1px}
 .rph{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--c);box-sizing:border-box}
 .rpi{display:grid;place-items:center;background:var(--line);color:var(--mut);font:700 15px Barlow,sans-serif}
 .rnm{flex:1;min-width:0;display:grid;gap:2px}.rnm b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -808,7 +809,7 @@ const TR={"Inactive players": "Pasif oyuncular", "Not ranked yet": "Henüz sıra
 const TRX=[[/^Form · last (\d+) ratings( ·)?$/,"Form · son $1 puan$2"],
 [/^(.+) wins$/,(_,t)=>(TR[t]||t)+' kazanır'],[/^(.+) doesn’t lose$/,(_,t)=>(TR[t]||t)+' kaybetmez'],[/^(.+) by (\d\+?)$/,(_,t,n)=>(TR[t]||t)+' '+n+' farkla'],
 [/^(\d+) predictions?$/,"$1 tahmin"],[/^(.+) \(done\)$/,"$1 (yaptı)"],[/^(.+) · guest( \(yaptı\))?$/,"$1 · misafir$2"],[/^(\d+) match(?:es)? · (\d+) correct$/,"$1 maç · $2 doğru"],[/^· picked (.+) (\d+)% · draw (\d+)% · (.+) (\d+)%$/,(_,a,x,y,b,z)=>`· seçimler: ${TR[a]||a} %${x} · berabere %${y} · ${TR[b]||b} %${z}`],
-[/^Draw (\d+)%$/,"Berabere %$1"],[/^(.+) (\d+)%$/,(m,t,n)=>TR[t]?TR[t]+' %'+n:m],
+[/^Draw (\d+)%$/,"Berabere %$1"],[/^(.+) (\d+)%$/,(m,t,n)=>TR[t]||/^team_/.test(t)?(TR[t]||t)+' %'+n:m],
 [/^· POTM (.+)$/,(_,n)=>'· Maçın adamı '+n],[/^Combo ([\d.]+)$/,"Kombine $1"],[/^← (.+) wins by$/,(_,t)=>'← '+(TR[t]||t)+' farkla kazanır'],[/^(.+) wins by →$/,(_,t)=>(TR[t]||t)+' farkla kazanır →'],[/^Separate: the match pick pays ([\d.]+), the player of the match pays half its odds \(([\d.]+)\)\.$/,"Ayrı ayrı: maç tahmini $1, maçın adamı oranının yarısı ($2) kadar puan getirir."],
 [/^Missed the last (\d+) matches\. Back to active after their next match\.$/,"Son $1 maça gelmedi. Bir sonraki maçında tekrar aktif olur."],
 [/^Fewer than (\d+) matches$/,"$1 maçtan az"],
@@ -868,7 +869,7 @@ const TRX=[[/^Form · last (\d+) ratings( ·)?$/,"Form · son $1 puan$2"],
 [/\bIn (\d+) min\b/,"$1 dk sonra"],
 [/· Tomorrow$/,"· Yarın"],
 [/^Two players are called “(.+)”\. Give one a different name\.$/,"İki oyuncunun adı “$1”. Birine farklı bir isim ver."],
-[/\b(Red|Blue)\b/g,(m,a)=>a==='Red'?'Kırmızı':'Mavi']];
+[/\b(Red|Blue)\b/g,(m,a)=>a==='Red'?'Kırmızı':'Mavi'],[/team_([^\s·,.:;()]+)/g,(m,a)=>a.charAt(0).toLocaleUpperCase('tr')+a.slice(1)+'Spor']];
 window.__miss=window.__miss||null;
 function tx(s){
   if(LANG!=='tr'||s==null)return s;s=String(s);
@@ -936,7 +937,7 @@ $('#stripes').innerHTML=Array.from({length:12},(_,i)=>`<rect x="4" y="${6+i*7.5}
 let editor=false,baseEd=false,sel=null,drag=null;
 const num=i=>S.numbers[S.slots[i].p]||String(i%8+1);
 function renderTokens(){
-  $('#tokens').innerHTML=S.slots.map((s,i)=>{const b=toBox(s);return `<div class="tk${i%8===0?' gk':''}${sel===i?' sel':''}" data-s="${i}" style="left:${b.l}%;top:${b.t}%;--c:${S.teams[s.t].color}"><svg class="j" viewBox="0 0 40 38"><path class="sl" d="M12 3L3 8.5l3.4 7.6 5.6-2.6z M28 3l9 5.5-3.4 7.6-5.6-2.6z"/><path class="sh" d="M12 3c2.6 2.4 5 3.4 8 3.4s5.4-1 8-3.4l.6 10.5V35.5H11.4V13.5z"/><path class="tr" d="M14.5 3.6c1.6 2.4 3.4 3.4 5.5 3.4s3.9-1 5.5-3.4" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.4"/><path d="M12 3L3 8.5l3.4 7.6 5.6-2.6zM28 3l9 5.5-3.4 7.6-5.6-2.6z" fill="#0000002a"/><path d="M11.4 33.5H28.6v2H11.4z" fill="#0000003a"/><text class="no" x="20" y="27">${num(i)}</text></svg>${badgeHTML(s.p)}${eventsHTML(s.p)}<span>${esc(S.players[s.p])||'—'}</span></div>`}).join('');
+  $('#tokens').innerHTML=S.slots.map((s,i)=>{const b=toBox(s);return `<div class="tk${i%8===0?' gk':''}${sel===i?' sel':''}" data-s="${i}" style="left:${b.l}%;top:${b.t}%;--c:${S.teams[s.t].color}"><svg class="j" viewBox="0 0 40 38"><path class="sl" d="M12 3L3 8.5l3.4 7.6 5.6-2.6z M28 3l9 5.5-3.4 7.6-5.6-2.6z"/><path class="sh" d="M12 3c2.6 2.4 5 3.4 8 3.4s5.4-1 8-3.4l.6 10.5V35.5H11.4V13.5z"/><path class="tr" d="M14.5 3.6c1.6 2.4 3.4 3.4 5.5 3.4s3.9-1 5.5-3.4" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.4"/><path d="M12 3L3 8.5l3.4 7.6 5.6-2.6zM28 3l9 5.5-3.4 7.6-5.6-2.6z" fill="#0000002a"/><path d="M11.4 33.5H28.6v2H11.4z" fill="#0000003a"/><text class="no" x="20" y="27">${num(i)}</text></svg>${badgeHTML(s.p)}${eventsHTML(s.p)}<span>${esc(S.players[s.p])||'—'}${capMark(s)}</span></div>`}).join('');
   try{updateAvgs()}catch(e){}
 }
 function teamAvg(t){
@@ -981,7 +982,7 @@ async function write(){
   if(!ref||!editor){dirty=false;return}
   if(writing){queued=true;return}
   writing=true;
-  try{await ref.set({...JSON.parse(JSON.stringify(S)),updatedAt:Date.now()});status('')}
+  try{const out=JSON.parse(JSON.stringify(S));(out.teams||[]).forEach((tm,t)=>{if(tm&&/^team_/.test(tm.name||''))tm.name=DEFTN[t]});await ref.set({...out,updatedAt:Date.now()});status('')}
   catch(e){writing=false;if(denied(e)){dirty=false;queued=false;const m=MATCHES[curMatch];if(m&&isLocked(m)){applyEd();toast('This match is locked')}else{setMode(false);toast('Enter the PIN to edit')}return}status('Save failed, retrying…');setTimeout(change,2000);return}
   writing=false;
   if(queued){queued=false;write()}else dirty=false;
@@ -1002,9 +1003,9 @@ $('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#unlockBtn').clic
     const wait=setTimeout(()=>status('Connecting…'),8000);
     D.onValue(D.ref(db,'matches'),snap=>{clearTimeout(wait);status('');onMatches(snap.val())},()=>{clearTimeout(wait);$('#matches').innerHTML='<div class="empty"><p>Could not load matches.</p></div>'});
     D.onValue(D.ref(db,'meta/current'),s=>{round=s.val();onRound()},()=>{});
-    D.onValue(D.ref(db,'players'),s=>{ROSTER=s.val()||{};renderRosterDL();if(view==='match')all();LASTSTATS=null;renderPlayers();if(cardId&&!$('#cmod').hidden)openCard(cardId)},()=>{});
+    D.onValue(D.ref(db,'players'),s=>{ROSTER=s.val()||{};try{autoTeamNames()}catch(e){}if(view==='match'&&curMatch&&MATCHES[curMatch]&&!mine&&!dirty){const c=clean(MATCHES[curMatch].board);if(c)S=c}renderMatches();renderRosterDL();if(view==='match')all();LASTSTATS=null;renderPlayers();if(cardId&&!$('#cmod').hidden)openCard(cardId)},()=>{});
     D.onValue(D.ref(db,'results'),s=>{RESULTS=s.val()||{};renderMatches();renderResult();renderTokens();renderPlayers()},()=>{});
-    D.onValue(D.ref(db,'published'),s=>{PUB=normPub(s.val()||{});renderMatches();renderPub();renderPlayers();renderTokens();if(isAdmin)renderResults()},()=>{});
+    D.onValue(D.ref(db,'published'),s=>{PUB=normPub(s.val()||{});try{autoTeamNames()}catch(e){}renderMatches();renderPub();renderPlayers();renderTokens();if(isAdmin)renderResults()},()=>{});
     Au.getRedirectResult(auth).catch(()=>{});
     Au.onAuthStateChanged(auth,async u=>{
       if(!u){Au.signInAnonymously(auth).catch(()=>status('Could not connect.'));return}
@@ -1225,14 +1226,33 @@ const trD=x=>`${x.toLocaleDateString(LOC,{weekday:'short'})} ${x.getDate()} ${x.
 const fmtDate=d=>{try{const x=new Date(String(d).slice(0,10)+'T12:00');return LANG==='tr'?trD(x):x.toLocaleDateString(LOC,{weekday:'short',day:'numeric',month:'short'})}catch(e){return d}};
 const fmtDT=ts=>{const x=new Date(+ts);return LANG==='tr'?`${trD(x)} ${pad(x.getHours())}:${pad(x.getMinutes())}`:x.toLocaleString(LOC,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
 const hue=v=>`hsl(${Math.round((v-1)*13)},72%,${HUEL}%)`;
-const teamOf=(r,t)=>(r.teams&&r.teams[t])||{name:'',color:'#888'};
+const teamOf=(r,t)=>{const x=(r.teams&&r.teams[t])||{name:'',color:'#888'},m=r&&r.id&&MATCHES[r.id],bt=m&&m.board&&m.board.teams&&m.board.teams[t];return bt&&isDefTN(x.name)?{...x,name:bt.name}:x};
 const mLabel=m=>m?`${fmtDate(m.date)} · ${m.start||''}${m.end?'–'+m.end:''}`:'';
 const mKey=m=>(m.date||'')+(m.start||'');
 const nextWed=()=>{const d=new Date();d.setDate(d.getDate()+((3-d.getDay()+7)%7));return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const mList=()=>Object.entries(MATCHES).filter(([k,m])=>m&&m.date).map(([k,m])=>({...m,id:k}));
 const upcoming=()=>mList().filter(m=>m.date>=today()).sort((a,b)=>mKey(a).localeCompare(mKey(b)));
+// Auto team names: a team keeps the default name (Red/Blue) in the data, but is shown as team_<captain>.
+// Captain = highest-rated core-squad player in that team (rating before that match); no core player → highest-rated player.
+// Shown as "team_kerem" in English and "KeremSpor" in Turkish. A manually typed team name is kept as is.
+const DEFTN=['Red','Blue'],isDefTN=n=>!n||/^(red|blue|kırmızı|mavi|team_.*)$/i.test(String(n).trim());
+let CAPT={},capK='';
+function autoTeamNames(){
+  const k=Object.keys(MATCHES).length+'|'+Object.keys(PUB).length+'|'+Object.keys(ROSTER).length+'|'+JSON.stringify(Object.values(MATCHES).map(m=>m&&m.board&&m.board.players));
+  if(k!==capK){capK=k;CAPT={};const SC={};
+    for(const [id,m] of Object.entries(MATCHES)){const b=m&&m.board;if(!b||!Array.isArray(b.slots))continue;
+      const key=mKey({...m,id}),st=SC[key]=SC[key]||computeStats(key).list,by=new Map(st.map(x=>[x.id,x]));
+      CAPT[id]=[0,1].map(t=>{const c=[];b.slots.forEach(sl=>{if(sl.t!==t)return;const n=String((b.players||[])[sl.p]||'').trim();if(!n)return;const pid=(b.pids||[])[sl.p]||resolve(n);if(!pid||!ROSTER[pid]||ROSTER[pid].archived)return;const x=by.get(pid);c.push({n:ROSTER[pid].name||n,slot:n,core:CORE.has(nameKey(ROSTER[pid].name||n)),avg:x&&x.avg!=null?x.avg:-1,pl:x?x.played:0})});
+        const pool=c.some(x=>x.core)?c.filter(x=>x.core):c;pool.sort((a,b)=>b.avg-a.avg||b.pl-a.pl||a.n.localeCompare(b.n,'tr'));return pool[0]||null})}}
+  const nm=c=>'team_'+String(c.n).trim().split(/\s+/)[0].toLocaleLowerCase('tr');
+  for(const [id,m] of Object.entries(MATCHES)){const b=m&&m.board,cp=CAPT[id];if(!b||!Array.isArray(b.teams)||!cp)continue;
+    b.teams.forEach((tm,t)=>{if(tm&&isDefTN(tm.name)&&cp[t])tm.name=nm(cp[t]);else if(tm&&/^team_/.test(tm.name||'')&&!cp[t])tm.name=DEFTN[t]});
+    const P=PUB[id];if(P&&Array.isArray(P.teams))P.teams.forEach((tm,t)=>{if(tm&&isDefTN(tm.name)&&cp[t])tm.name=nm(cp[t])});}
+}
+const captainOf=(mid,t)=>{const c=CAPT[mid]&&CAPT[mid][t];return c?c.slot:null};
+function capMark(sl){try{const n=String(S.players[sl.p]||'').trim();return n&&curMatch&&captainOf(curMatch,sl.t)===n&&/^team_/.test(S.teams[sl.t].name||'')?'<i class="capb">C</i>':''}catch(e){return ''}}
 function onMatches(v){
-  MATCHES=v||{};
+  MATCHES=v||{};try{autoTeamNames()}catch(e){console.error(e)}
   if(view==='match'&&curMatch){
     const m=MATCHES[curMatch];
     if(!m){toast('Match not found');go('matches');}
