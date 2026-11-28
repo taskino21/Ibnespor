@@ -541,6 +541,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .fab svg{width:26px;height:26px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .fab.on svg{transform:rotate(180deg)}
 body[data-view=rate] .fab{bottom:calc(96px + env(safe-area-inset-bottom))}
+body.fabh .fab:not(.on){transform:translateY(calc(100% + 140px));box-shadow:none}
 .mback{position:fixed;inset:0;z-index:48;background:#000a;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s .5s;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .mback.open{opacity:1;visibility:visible;transition:opacity .5s ease,visibility 0s}
 .menu{position:fixed;z-index:49;right:max(16px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:visible;background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:18px 16px 16px;box-shadow:0 24px 60px #000a;transform-origin:100% 100%;opacity:0;visibility:hidden;transform:translateY(18px) scale(.94);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s .5s}
@@ -1659,10 +1660,12 @@ function renderGH(){
   else{R.removeAttribute('href');R.innerHTML=`<span class="ghk">Next match</span><span class="ghs"><small>Not scheduled</small></span>`}
 }
 let ghY=0,ghHide=false,ghRaf=0;
+let fabHide=false;
 function ghScroll(){
   ghRaf=0;const y=Math.max(0,window.scrollY),p=Math.min(1,y/140),de=document.documentElement;
   de.style.setProperty('--p',p.toFixed(3));
-  const d=y-ghY;if(y<=240)ghHide=false;else if(d>8)ghHide=true;else if(d<-8)ghHide=false;if(Math.abs(d)>8)ghY=y;
+  const d=y-ghY;if(y<=80)fabHide=false;else if(d>8)fabHide=true;else if(d<-8)fabHide=false;document.body.classList.toggle('fabh',fabHide);
+  if(y<=240)ghHide=false;else if(d>8)ghHide=true;else if(d<-8)ghHide=false;if(Math.abs(d)>8)ghY=y;
   const gh=$('#gh');if(gh){gh.classList.toggle('hide',ghHide);de.style.setProperty('--ghv',ghHide?'0px':gh.getBoundingClientRect().height+'px')}
   nxMini();
 }
